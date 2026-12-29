@@ -1,4 +1,7 @@
+using FilmSeries.Api.Security;
+using FilmSeries.Application;
 using FilmSeries.Application.Comments;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FilmSeries.Api.Controllers;
@@ -7,10 +10,12 @@ namespace FilmSeries.Api.Controllers;
 [ApiController]
 public class CommentController(CommentService comments) : ControllerBase
 {
+    [AllowAnonymous]
     [HttpGet]
     public async Task<ActionResult<List<CommentDto>>> GetAll(CancellationToken cancellationToken) =>
         await comments.ListAsync(cancellationToken);
 
+    [AllowAnonymous]
     [HttpGet("{id:int}")]
     public async Task<ActionResult<CommentDto>> GetById(int id, CancellationToken cancellationToken) =>
         await comments.GetAsync(id, cancellationToken) is { } comment ? comment : NotFound();
@@ -18,7 +23,7 @@ public class CommentController(CommentService comments) : ControllerBase
     [HttpPost("{actorId:int}")]
     public async Task<ActionResult<CommentDto>> Create(int actorId, CreateCommentDto dto, CancellationToken cancellationToken)
     {
-        var comment = await comments.CreateForActorAsync(actorId, dto, cancellationToken);
+        var comment = await comments.CreateForActorAsync(actorId, dto, User.ToCurrentUser(), cancellationToken);
         return comment is null
             ? Problem(statusCode: StatusCodes.Status400BadRequest, title: "Actor does not exist")
             : CreatedAtAction(nameof(GetById), new { id = comment.Id }, comment);
@@ -26,9 +31,16 @@ public class CommentController(CommentService comments) : ControllerBase
 
     [HttpPut("{id:int}")]
     public async Task<ActionResult<CommentDto>> Update(int id, UpdateCommentDto dto, CancellationToken cancellationToken) =>
-        await comments.UpdateAsync(id, dto, cancellationToken) is { } comment ? comment : NotFound();
+        ToResponse(await comments.UpdateAsync(id, dto, User.ToCurrentUser(), cancellationToken));
 
     [HttpDelete("{id:int}")]
     public async Task<ActionResult<CommentDto>> Delete(int id, CancellationToken cancellationToken) =>
-        await comments.DeleteAsync(id, cancellationToken) is { } comment ? comment : NotFound();
+        ToResponse(await comments.DeleteAsync(id, User.ToCurrentUser(), cancellationToken));
+
+    private ActionResult<CommentDto> ToResponse(Result<CommentDto> result) => result.Outcome switch
+    {
+        Outcome.Ok => result.Value!,
+        Outcome.Forbidden => Forbid(),
+        _ => NotFound()
+    };
 }

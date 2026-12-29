@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -15,6 +16,32 @@ namespace FilmSeries.Tests;
 /// <summary>Uygulamayı gerçek PostgreSQL üzerinde ayağa kaldırır. Her test koşusu kendi veritabanını açar ve sonunda siler.</summary>
 public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    public const string AdminName = "yonetici";
+    public const string Password = "Parola-Test-123!";
+
+    // Testlerin hepsi tek adresten gelir; sınırları deneyen testler kendi factory'sini küçük sayılarla kurar
+    private readonly Dictionary<string, string> _settings = new()
+    {
+        ["Admin:UserName"] = AdminName,
+        ["Admin:Email"] = "yonetici@example.com",
+        ["Admin:Password"] = Password,
+        ["RateLimits:LoginPerIpIn5Minutes"] = "10000",
+        ["RateLimits:RegisterPerIpInHour"] = "10000",
+        ["RateLimits:RefreshPerIpInMinute"] = "10000",
+        ["RateLimits:AllPerIpInMinute"] = "10000"
+    };
+
+    public ApiFactory() => ClientOptions.BaseAddress = new Uri("https://localhost");
+
+    internal ApiFactory(params (string Key, string Value)[] settings) : this()
+    {
+        foreach (var (key, value) in settings)
+            _settings[key] = value;
+    }
+
+    /// <summary>Admin olarak giriş yapmış istemci.</summary>
+    public HttpClient AdminClient { get; private set; } = null!;
+
     private readonly string _database = $"filmseries_test_{Guid.NewGuid():N}";
     private string? _server;
 
@@ -22,10 +49,13 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         // Development değil: geliştiricinin user-secrets ayarları testlere karışmasın
         builder.UseEnvironment("Testing");
-        builder.UseSetting("ConnectionStrings:Database",
-            new NpgsqlConnectionStringBuilder(_server) { Database = _database }.ConnectionString);
+        builder.UseSetting("ConnectionStrings:Database", ConnectionString);
+        foreach (var (key, value) in _settings)
+            builder.UseSetting(key, value);
         builder.UseSetting("JWT:SigningKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(64)));
     }
+
+    private string ConnectionString => new NpgsqlConnectionStringBuilder(_server) { Database = _database }.ConnectionString;
 
     public async ValueTask InitializeAsync()
     {
@@ -35,8 +65,22 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 "TEST_DATABASE ortam değişkeni eksik. Database içermeyen bir PostgreSQL bağlantı cümlesi ver, " +
                 "örnek: Host=localhost;Port=5432;Username=postgres;Password=...");
 
-        using var scope = Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
+        // Uygulama açılırken admini oluşturur; tablolar ondan önce hazır olmalı
+        await using (var context = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(ConnectionString).Options))
+            await context.Database.MigrateAsync();
+
+        AdminClient = CreateClient();
+        if (_settings["Admin:UserName"] != "")
+            await AdminClient.SignInAsync("login", new { username = AdminName, password = Password });
+    }
+
+    /// <summary>Yeni bir kullanıcı kaydeder ve onun adına giriş yapmış istemciyi döner.</summary>
+    public async Task<HttpClient> CreateUserClientAsync()
+    {
+        var client = CreateClient();
+        var username = $"uye{TestData.Unique()}";
+        await client.SignInAsync("register", new { username, email = $"{username}@example.com", password = Password });
+        return client;
     }
 
     public override async ValueTask DisposeAsync()
@@ -64,6 +108,14 @@ public static class TestData
 {
     /// <summary>Testler aynı veritabanını paylaştığı için her test kendi adlarını üretir.</summary>
     public static string Unique() => Guid.NewGuid().ToString("N")[..8];
+
+    public static async Task SignInAsync(this HttpClient client, string action, object body)
+    {
+        var response = await client.PostAsJsonAsync($"/api/account/{action}", body, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", (await response.JsonAsync()).GetProperty("token").GetString());
+    }
 
     public static async Task<int> CreateActorAsync(this HttpClient client)
     {

@@ -6,6 +6,8 @@ public class Comment
     public int Id { get; set; }
     public required string Title { get; set; }
     public required string Content { get; set; }
+    /// <summary>Yazan kullanıcının id'si. Kullanıcı kaydı Infrastructure'da durduğu için burada yalnız id var.</summary>
+    public required string AuthorId { get; set; }
     public DateTime CreatedOn { get; set; } = DateTime.UtcNow;
 
     public int? ActorId { get; set; }

@@ -20,11 +20,22 @@ public static class DependencyInjection
         services.AddScoped<IActorRepository, ActorRepository>();
         services.AddScoped<ICommentRepository, CommentRepository>();
 
-        services.AddIdentityCore<User>(options => options.Password.RequiredLength = 12)
+        services.AddIdentityCore<User>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                // Uzunluk + yaygın parola listesi; "bir rakam bir sembol" şartı insanı tahmin edilebilir kalıba iter
+                options.Password.RequiredLength = 12;
+                options.Password.RequireDigit = false;
+                options.Password.RequireLowercase = false;
+                options.Password.RequireUppercase = false;
+                options.Password.RequireNonAlphanumeric = false;
+            })
+            .AddPasswordValidator<CommonPasswordValidator>()
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<ApplicationDbContext>();
         services.AddSingleton(JwtOptions.FromConfiguration(configuration));
         services.AddSingleton<ITokenService, TokenService>();
+        services.AddScoped<SessionStore>();
         services.AddScoped<IAccountService, AccountService>();
 
         return services;

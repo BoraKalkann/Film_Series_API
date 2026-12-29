@@ -13,7 +13,7 @@ namespace FilmSeries.Tests;
 [Collection(ApiCollection.Name)]
 public class CommentTests(ApiFactory factory)
 {
-    private readonly HttpClient _client = factory.CreateClient();
+    private readonly HttpClient _client = factory.AdminClient;
     private readonly CancellationToken _ct = TestContext.Current.CancellationToken;
 
     private async Task<HttpResponseMessage> CreateCommentAsync()
@@ -105,7 +105,7 @@ public class CommentTests(ApiFactory factory)
     {
         using var scope = factory.Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var comment = new Comment { Title = "Kısıt testi", Content = "Kaydedilmemeli" };
+        var comment = new Comment { Title = "Kısıt testi", Content = "Kaydedilmemeli", AuthorId = "yok" };
         if (bothTargets)
         {
             comment.Actor = new Actor { Name = $"Oyuncu {TestData.Unique()}" };
