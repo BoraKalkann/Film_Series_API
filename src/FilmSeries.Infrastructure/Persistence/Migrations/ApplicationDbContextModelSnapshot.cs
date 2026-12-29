@@ -105,6 +105,10 @@ namespace FilmSeries.Infrastructure.Persistence.Migrations
                     b.Property<int?>("ActorId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("AuthorId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<int?>("CatalogItemId")
                         .HasColumnType("integer");
 
@@ -125,12 +129,39 @@ namespace FilmSeries.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ActorId");
 
+                    b.HasIndex("AuthorId");
+
                     b.HasIndex("CatalogItemId");
 
                     b.ToTable("Comments", t =>
                         {
                             t.HasCheckConstraint("CK_Comments_TekHedef", "num_nonnulls(\"ActorId\", \"CatalogItemId\") = 1");
                         });
+                });
+
+            modelBuilder.Entity("FilmSeries.Infrastructure.Identity.Session", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ExpiresOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte[]>("SecretHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Sessions");
                 });
 
             modelBuilder.Entity("FilmSeries.Infrastructure.Identity.User", b =>
@@ -188,6 +219,7 @@ namespace FilmSeries.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("NormalizedEmail")
+                        .IsUnique()
                         .HasDatabaseName("EmailIndex");
 
                     b.HasIndex("NormalizedUserName")
@@ -390,6 +422,12 @@ namespace FilmSeries.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ActorId")
                         .OnDelete(DeleteBehavior.Cascade);
 
+                    b.HasOne("FilmSeries.Infrastructure.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("FilmSeries.Domain.CatalogItem", "CatalogItem")
                         .WithMany("Comments")
                         .HasForeignKey("CatalogItemId")
@@ -398,6 +436,15 @@ namespace FilmSeries.Infrastructure.Persistence.Migrations
                     b.Navigation("Actor");
 
                     b.Navigation("CatalogItem");
+                });
+
+            modelBuilder.Entity("FilmSeries.Infrastructure.Identity.Session", b =>
+                {
+                    b.HasOne("FilmSeries.Infrastructure.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

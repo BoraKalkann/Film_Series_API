@@ -17,23 +17,25 @@ public class CommentService(ICommentRepository comments, IActorRepository actors
     }
 
     /// <returns>Oyuncu yoksa null.</returns>
-    public async Task<CommentDto?> CreateForActorAsync(int actorId, CreateCommentDto dto, CancellationToken cancellationToken)
+    public async Task<CommentDto?> CreateForActorAsync(int actorId, CreateCommentDto dto, CurrentUser user, CancellationToken cancellationToken)
     {
         if (!await actors.ExistsAsync(actorId, cancellationToken))
             return null;
 
-        var comment = dto.ToEntity(actorId);
+        var comment = dto.ToEntity(actorId, user.Id);
         comments.Add(comment);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return comment.ToDto();
     }
 
-    /// <returns>Yorum yoksa null.</returns>
-    public async Task<CommentDto?> UpdateAsync(int id, UpdateCommentDto dto, CancellationToken cancellationToken)
+    /// <summary>Yorumu yalnız yazarı düzenler; admin başkasının ağzından yazamaz.</summary>
+    public async Task<Result<CommentDto>> UpdateAsync(int id, UpdateCommentDto dto, CurrentUser user, CancellationToken cancellationToken)
     {
         var comment = await comments.FindAsync(id, cancellationToken);
         if (comment is null)
-            return null;
+            return Outcome.NotFound;
+        if (comment.AuthorId != user.Id)
+            return Outcome.Forbidden;
 
         comment.Title = dto.Title;
         comment.Content = dto.Content;
@@ -41,12 +43,14 @@ public class CommentService(ICommentRepository comments, IActorRepository actors
         return comment.ToDto();
     }
 
-    /// <returns>Silinen yorum; yoksa null.</returns>
-    public async Task<CommentDto?> DeleteAsync(int id, CancellationToken cancellationToken)
+    /// <summary>Yorumu yazarı ya da admin siler. Silinen yorumu döner.</summary>
+    public async Task<Result<CommentDto>> DeleteAsync(int id, CurrentUser user, CancellationToken cancellationToken)
     {
         var comment = await comments.FindAsync(id, cancellationToken);
         if (comment is null)
-            return null;
+            return Outcome.NotFound;
+        if (comment.AuthorId != user.Id && !user.IsAdmin)
+            return Outcome.Forbidden;
 
         comments.Remove(comment);
         await unitOfWork.SaveChangesAsync(cancellationToken);

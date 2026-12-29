@@ -14,6 +14,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Series> Series => Set<Series>();
     public DbSet<Actor> Actors => Set<Actor>();
     public DbSet<Comment> Comments => Set<Comment>();
+    public DbSet<Session> Sessions => Set<Session>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -40,7 +41,16 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         {
             e.Property(c => c.Title).HasMaxLength(280);
             e.Property(c => c.Content).HasMaxLength(280);
+            e.HasOne<User>().WithMany().HasForeignKey(c => c.AuthorId).OnDelete(DeleteBehavior.Cascade);
             e.ToTable(t => t.HasCheckConstraint("CK_Comments_TekHedef", "num_nonnulls(\"ActorId\", \"CatalogItemId\") = 1"));
+        });
+
+        // Identity e-postayı yalnız kodda denetler; aynı anda gelen iki kaydı veritabanı keser
+        builder.Entity<User>().HasIndex(u => u.NormalizedEmail).HasDatabaseName("EmailIndex").IsUnique();
+        builder.Entity<Session>(e =>
+        {
+            e.Property(s => s.SecretHash).HasMaxLength(32);
+            e.HasOne<User>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // ConcurrencyStamp sabit: verilmezse her model kuruluşunda değişir, EF durmadan yeni migration ister

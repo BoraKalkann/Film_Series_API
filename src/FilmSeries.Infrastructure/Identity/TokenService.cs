@@ -7,21 +7,25 @@ namespace FilmSeries.Infrastructure.Identity;
 
 public class TokenService(JwtOptions options) : ITokenService
 {
-    public string CreateToken(string userName, string email)
+    public const string RoleClaim = "role";
+
+    // Access token geri alınamaz; çalınırsa en fazla bu kadar işe yarar
+    private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
+
+    public string CreateAccessToken(string userId, string userName, IEnumerable<string> roles)
     {
-        var descriptor = new SecurityTokenDescriptor
-        {
-            Subject = new ClaimsIdentity(
+        var now = DateTime.UtcNow;
+        var token = new JwtSecurityToken(
+            options.Issuer,
+            options.Audience,
             [
-                new Claim(JwtRegisteredClaimNames.Email, email),
-                new Claim(JwtRegisteredClaimNames.GivenName, userName)
-            ]),
-            Expires = DateTime.UtcNow.AddDays(7),
-            SigningCredentials = new SigningCredentials(options.SigningKey, SecurityAlgorithms.HmacSha512),
-            Issuer = options.Issuer,
-            Audience = options.Audience
-        };
-        var handler = new JwtSecurityTokenHandler();
-        return handler.WriteToken(handler.CreateToken(descriptor));
+                new Claim(JwtRegisteredClaimNames.Sub, userId),
+                new Claim(JwtRegisteredClaimNames.Name, userName),
+                .. roles.Select(role => new Claim(RoleClaim, role))
+            ],
+            notBefore: now,
+            expires: now + Lifetime,
+            new SigningCredentials(options.SigningKey, SecurityAlgorithms.HmacSha512));
+        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }

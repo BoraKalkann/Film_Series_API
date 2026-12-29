@@ -2,7 +2,7 @@
 
 Kullanıcıların film ve dizi verilerine erişip bu veriler üzerinde CRUD işlemleri yapabileceği bir REST API. ASP.NET Core (.NET 10), PostgreSQL, JWT ile kimlik doğrulama ve Swagger kullanır.
 
-Henüz yapılmayanlar: film ve dizi uç noktaları, uç noktalarda yetkilendirme (şu an oyuncu ve yorum uç noktaları token istemeden çalışır), izleme geçmişi, yapay zekâ önerileri ve arayüz.
+Henüz yapılmayanlar: film ve dizi uç noktaları, izleme geçmişi, yapay zekâ önerileri ve arayüz.
 
 ## Katmanlar
 
@@ -55,6 +55,14 @@ dotnet user-secrets set "JWT:SigningKey" "$(openssl rand -base64 64 | tr -d '\r\
 
 Bu ayarlardan biri eksikse ya da anahtar kısaysa uygulama açılışta, hangi ayarın sorunlu olduğunu söyleyen bir hatayla durur.
 
+İlk admin hesabı için (isteğe bağlı; hiç admin yoksa uygulama açılırken oluşturulur):
+
+```
+dotnet user-secrets set "Admin:UserName" "<ad>" --project src/FilmSeries.Api
+dotnet user-secrets set "Admin:Email" "<e-posta>" --project src/FilmSeries.Api
+dotnet user-secrets set "Admin:Password" "<parola>" --project src/FilmSeries.Api
+```
+
 ### 3. Tabloları oluşturun
 
 `dotnet ef` uygulamanın sırlarını okumaz, bağlantı dizesi `--connection` ile verilir.
@@ -90,19 +98,26 @@ bash:
 TEST_DATABASE="Host=localhost;Username=postgres;Password=<parola>" dotnet test FilmSeries.slnx
 ```
 
+## Güvenlik
+
+- **Oturum:** giriş iki token verir. Access token cevapta döner, 10 dakika yaşar ve `Authorization: Bearer` başlığıyla gönderilir. Refresh token yalnız `HttpOnly` cookie'de durur, her yenilemede değişir, oturum en geç 30 günde biter. Kullanılmış bir refresh token tekrar gelirse oturum kapanır.
+- **Yetki:** her uç varsayılan olarak giriş ister. Girişsiz uç açmak için `[AllowAnonymous]` yazılır ve `AuthorizationTests` içindeki liste güncellenir.
+- **Sınırlar:** adres ve hesap başına deneme sınırı vardır, aşılınca 429 döner. Sayılar `RateLimits` ayarından değişir. Sayaçlar bellektedir, uygulama tek kopya çalışmalıdır.
+
+Ters proxy arkasında çalıştırmadan önce `ForwardedHeaders` ayarlanmalıdır; yoksa bütün kullanıcılar tek adres sayılır ve sınırı birlikte doldurur.
+
 ## Uç noktalar
 
-| Yöntem | Yol | Açıklama |
-| --- | --- | --- |
-| POST | `/api/account/register` | Kayıt (parola en az 12 karakter), token döner |
-| POST | `/api/account/login` | Giriş, token döner |
-| GET | `/api/actors` | Oyuncuları listeler |
-| GET | `/api/actors/{id}` | Tek oyuncu |
-| POST | `/api/actors` | Oyuncu ekler |
-| PUT | `/api/actors/{id}` | Oyuncu günceller |
-| DELETE | `/api/actors/{id}` | Oyuncu siler |
-| GET | `/api/comments` | Yorumları listeler |
-| GET | `/api/comments/{id}` | Tek yorum |
-| POST | `/api/comments/{actorId}` | Oyuncuya yorum ekler |
-| PUT | `/api/comments/{id}` | Yorum günceller |
-| DELETE | `/api/comments/{id}` | Yorum siler |
+| Yöntem | Yol | Kim | Açıklama |
+| --- | --- | --- | --- |
+| POST | `/api/account/register` | Herkes | Kayıt, oturum açar |
+| POST | `/api/account/login` | Herkes | Giriş |
+| POST | `/api/account/refresh` | Refresh cookie'si olan | Yeni access token |
+| POST | `/api/account/logout` | Herkes | Oturumu kapatır |
+| GET | `/api/actors`, `/api/actors/{id}` | Herkes | Oyuncular |
+| POST, PUT, DELETE | `/api/actors`, `/api/actors/{id}` | Admin | Oyuncu ekler, günceller, siler |
+| GET | `/api/comments`, `/api/comments/{id}` | Herkes | Yorumlar |
+| POST | `/api/comments/{actorId}` | Giriş yapan | Oyuncuya yorum ekler |
+| PUT | `/api/comments/{id}` | Yazarı | Yorumu günceller |
+| DELETE | `/api/comments/{id}` | Yazarı ya da admin | Yorumu siler |
+| GET | `/health` | Herkes | Uygulama ayakta mı |

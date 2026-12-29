@@ -14,10 +14,11 @@ public static class CommentMappers
         CatalogItemId = comment.CatalogItemId
     };
 
-    public static Comment ToEntity(this CreateCommentDto dto, int actorId) => new()
+    public static Comment ToEntity(this CreateCommentDto dto, int actorId, string authorId) => new()
     {
         Title = dto.Title,
         Content = dto.Content,
-        ActorId = actorId
+        ActorId = actorId,
+        AuthorId = authorId
     };
 }

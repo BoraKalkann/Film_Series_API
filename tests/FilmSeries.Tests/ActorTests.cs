@@ -7,7 +7,7 @@ namespace FilmSeries.Tests;
 [Collection(ApiCollection.Name)]
 public class ActorTests(ApiFactory factory)
 {
-    private readonly HttpClient _client = factory.CreateClient();
+    private readonly HttpClient _client = factory.AdminClient;
     private readonly CancellationToken _ct = TestContext.Current.CancellationToken;
 
     [Fact]
