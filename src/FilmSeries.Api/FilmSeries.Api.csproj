@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <UserSecretsId>film-series-api</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Swashbuckle.AspNetCore" />
+    <ProjectReference Include="..\FilmSeries.Application\FilmSeries.Application.csproj" />
+    <ProjectReference Include="..\FilmSeries.Infrastructure\FilmSeries.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

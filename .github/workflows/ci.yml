@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          # Yalnız bu işin ömrü boyunca yaşayan veritabanı; dışarıya açık değil.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Güvenlik açığı olan paket (dolaylılar dahil) restore'u düşürür.
+      # NU1900: açık veritabanına ulaşılamadıysa denetim sessizce geçmesin.
+      - name: Restore ve paket güvenlik denetimi
+        run: >-
+          dotnet restore FilmSeries.slnx
+          -p:NuGetAudit=true
+          -p:NuGetAuditMode=all
+          -p:NuGetAuditLevel=low
+          -p:WarningsAsErrors=NU1900%3BNU1901%3BNU1902%3BNU1903%3BNU1904
+
+      - name: Derleme
+        run: dotnet build FilmSeries.slnx --configuration Release --no-restore
+
+      - name: Migration'ı olmayan model değişikliği var mı
+        run: |
+          dotnet tool restore
+          dotnet ef migrations has-pending-model-changes --project src/FilmSeries.Infrastructure --configuration Release --no-build
+
+      - name: Testler
+        run: dotnet test FilmSeries.slnx --configuration Release --no-build
+        env:
+          # Database yok: testler kendi veritabanlarını oluşturur.
+          TEST_DATABASE: Host=localhost;Port=5432;Username=postgres

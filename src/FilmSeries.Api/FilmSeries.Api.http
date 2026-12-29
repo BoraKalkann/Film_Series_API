@@ -1,0 +1,4 @@
+@host = http://localhost:5126
+
+GET {{host}}/api/actors
+Accept: application/json
