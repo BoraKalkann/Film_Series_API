@@ -1,3 +1,4 @@
+using FilmSeries.Api.Http;
 using FilmSeries.Api.Security;
 using FilmSeries.Application;
 using FilmSeries.Application.Comments;
@@ -12,8 +13,8 @@ public class CommentController(CommentService comments) : ControllerBase
 {
     [AllowAnonymous]
     [HttpGet]
-    public async Task<ActionResult<List<CommentDto>>> GetAll(CancellationToken cancellationToken) =>
-        await comments.ListAsync(cancellationToken);
+    public async Task<ActionResult<List<CommentDto>>> GetAll([FromQuery] int? actorId, CancellationToken cancellationToken) =>
+        await comments.ListAsync(actorId, cancellationToken);
 
     [AllowAnonymous]
     [HttpGet("{id:int}")]
@@ -37,10 +38,6 @@ public class CommentController(CommentService comments) : ControllerBase
     public async Task<ActionResult<CommentDto>> Delete(int id, CancellationToken cancellationToken) =>
         ToResponse(await comments.DeleteAsync(id, User.ToCurrentUser(), cancellationToken));
 
-    private ActionResult<CommentDto> ToResponse(Result<CommentDto> result) => result.Outcome switch
-    {
-        Outcome.Ok => result.Value!,
-        Outcome.Forbidden => Forbid(),
-        _ => NotFound()
-    };
+    private ActionResult<CommentDto> ToResponse(Result<CommentDto> result) =>
+        result.Outcome == Outcome.Ok ? result.Value! : this.ToProblem(result.Outcome);
 }

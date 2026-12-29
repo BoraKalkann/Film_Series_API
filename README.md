@@ -106,17 +106,28 @@ TEST_DATABASE="Host=localhost;Username=postgres;Password=<parola>" dotnet test F
 
 Ters proxy arkasında çalıştırmadan önce `ForwardedHeaders` ayarlanmalıdır; yoksa bütün kullanıcılar tek adres sayılır ve sınırı birlikte doldurur.
 
+## API kuralları
+
+- **Linkler:** cevaplar `application/hal+json` biçimindedir. `_links` yalnız o kullanıcının yapabileceği işlemleri içerir; `update` linki PUT, `delete` DELETE, `create` POST ile çağrılır. Giriş noktası `/api`.
+- **Sürüm:** kaynak `ETag` başlığıyla döner. PUT ve DELETE bu değeri `If-Match` başlığında ister. Başlık yoksa 428, kayıt o arada değişmişse 412 döner; istemci kaydı yeniden okur.
+- **Tekrar gönderme:** `[Idempotent]` işaretli POST'lar `Idempotency-Key` ister. Aynı anahtarla tekrar gelen istek yeni kayıt açmaz, ilk cevabı alır. Anahtar farklı bir istekte kullanılırsa 422 döner. Anahtarlar 24 saat saklanır.
+- **Sayfalar:** `?page=1&pageSize=20`, sayfa en çok 50 kayıt. `next` linki yoksa son sayfadır.
+- **Hatalar:** hepsi `application/problem+json`.
+
+Sürüm ve tekrar gönderme şimdilik yalnız oyuncu uçlarında var.
+
 ## Uç noktalar
 
 | Yöntem | Yol | Kim | Açıklama |
 | --- | --- | --- | --- |
+| GET | `/api` | Herkes | Giriş noktası, linkler |
 | POST | `/api/account/register` | Herkes | Kayıt, oturum açar |
 | POST | `/api/account/login` | Herkes | Giriş |
 | POST | `/api/account/refresh` | Refresh cookie'si olan | Yeni access token |
 | POST | `/api/account/logout` | Herkes | Oturumu kapatır |
 | GET | `/api/actors`, `/api/actors/{id}` | Herkes | Oyuncular |
 | POST, PUT, DELETE | `/api/actors`, `/api/actors/{id}` | Admin | Oyuncu ekler, günceller, siler |
-| GET | `/api/comments`, `/api/comments/{id}` | Herkes | Yorumlar |
+| GET | `/api/comments`, `/api/comments/{id}` | Herkes | Yorumlar; `?actorId=` ile tek oyuncunun yorumları |
 | POST | `/api/comments/{actorId}` | Giriş yapan | Oyuncuya yorum ekler |
 | PUT | `/api/comments/{id}` | Yazarı | Yorumu günceller |
 | DELETE | `/api/comments/{id}` | Yazarı ya da admin | Yorumu siler |

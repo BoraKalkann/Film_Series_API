@@ -119,11 +119,31 @@ public static class TestData
 
     public static async Task<int> CreateActorAsync(this HttpClient client)
     {
-        var response = await client.PostAsJsonAsync("/api/actors",
-            new { name = $"Oyuncu {Unique()}", biography = "Test biyografisi" },
-            TestContext.Current.CancellationToken);
+        var response = await client.PostOnceAsync("/api/actors", new { name = $"Oyuncu {Unique()}", biography = "Test biyografisi" });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.JsonAsync()).GetProperty("id").GetInt32();
+    }
+
+    /// <summary>Idempotency-Key ile gönderir; anahtar verilmezse yenisini üretir.</summary>
+    public static Task<HttpResponseMessage> PostOnceAsync(this HttpClient client, string url, object body, string? key = null) =>
+        client.SendAsync(HttpMethod.Post, url, body, "Idempotency-Key", key ?? Guid.NewGuid().ToString());
+
+    /// <summary>If-Match ile gönderir; sürüm verilmezse önce kaydı okuyup günceli kullanır.</summary>
+    public static async Task<HttpResponseMessage> SendMatchingAsync(this HttpClient client, HttpMethod method, string url, object? body = null, string? etag = null) =>
+        await client.SendAsync(method, url, body, "If-Match", etag ?? await client.ETagAsync(url));
+
+    public static async Task<string> ETagAsync(this HttpClient client, string url)
+    {
+        var response = await client.GetAsync(url, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return response.Headers.ETag!.ToString();
+    }
+
+    private static Task<HttpResponseMessage> SendAsync(this HttpClient client, HttpMethod method, string url, object? body, string header, string value)
+    {
+        var request = new HttpRequestMessage(method, url) { Content = body is null ? null : JsonContent.Create(body) };
+        request.Headers.TryAddWithoutValidation(header, value);
+        return client.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
     public static Task<JsonElement> JsonAsync(this HttpResponseMessage response) =>

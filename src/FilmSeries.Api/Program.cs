@@ -1,3 +1,4 @@
+using FilmSeries.Api.Http;
 using FilmSeries.Api.Security;
 using FilmSeries.Application;
 using FilmSeries.Infrastructure;
@@ -9,16 +10,22 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.AddServerHeader = false;
+    // En uzun istek birkaç yüz karakterlik metin; varsayılan 30 MB gereksiz bir yük kapısı
+    options.Limits.MaxRequestBodySize = 64 * 1024;
+});
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options => options.Filters.Add<HalFilter>());
 builder.Services.AddProblemDetails();
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo { Title = "Film Dizi API", Version = "v1" });
+    options.OperationFilter<HeaderParametersFilter>();
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Type = SecuritySchemeType.Http,
@@ -62,7 +69,11 @@ builder.Services.AddHealthChecks();
 var app = builder.Build();
 
 app.UseSecurityHeaders();
-app.UseExceptionHandler();
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    // Sunucunun reddettiği istek (örneğin 413) istemcinin hatasıdır, 500 dönmesin
+    StatusCodeSelector = exception => exception is BadHttpRequestException bad ? bad.StatusCode : StatusCodes.Status500InternalServerError
+});
 app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())

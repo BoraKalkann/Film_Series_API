@@ -132,6 +132,7 @@ public class SessionTests(ApiFactory factory)
         {
             var request = new HttpRequestMessage(HttpMethod.Delete, $"/api/actors/{int.MaxValue}");
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            request.Headers.Add("If-Match", "\"1\"");
             return (await _client.SendAsync(request, _ct)).StatusCode;
         }
 

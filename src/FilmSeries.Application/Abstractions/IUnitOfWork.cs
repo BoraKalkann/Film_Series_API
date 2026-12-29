@@ -4,4 +4,7 @@ namespace FilmSeries.Application.Abstractions;
 public interface IUnitOfWork
 {
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <returns>Kayıt, okunduğundan beri başkası tarafından değiştirilmiş ya da silinmişse false; hiçbir şey yazılmaz.</returns>
+    Task<bool> TrySaveChangesAsync(CancellationToken cancellationToken);
 }

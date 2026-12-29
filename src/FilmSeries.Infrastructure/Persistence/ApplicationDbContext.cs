@@ -15,6 +15,20 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Actor> Actors => Set<Actor>();
     public DbSet<Comment> Comments => Set<Comment>();
     public DbSet<Session> Sessions => Set<Session>();
+    public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
+
+    public async Task<bool> TrySaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return false;
+        }
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -34,6 +48,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.Property(a => a.Name).HasMaxLength(150);
             e.Property(a => a.Biography).HasMaxLength(500);
             e.Property(a => a.BirthDate).HasColumnType("date");
+            // PostgreSQL'in gizli xmin sütunu: satır her yazıldığında değişir. EF her UPDATE ve DELETE'e "xmin hâlâ aynıysa" koşulunu ekler
+            e.Property(a => a.Version).IsRowVersion();
             e.HasMany(a => a.Comments).WithOne(c => c.Actor).HasForeignKey(c => c.ActorId).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -51,6 +67,14 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         {
             e.Property(s => s.SecretHash).HasMaxLength(32);
             e.HasOne<User>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<IdempotencyRecord>(e =>
+        {
+            e.HasKey(r => new { r.UserId, r.Key });
+            e.Property(r => r.Key).HasMaxLength(100);
+            e.Property(r => r.RequestHash).HasMaxLength(32);
+            e.HasOne<User>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // ConcurrencyStamp sabit: verilmezse her model kuruluşunda değişir, EF durmadan yeni migration ister

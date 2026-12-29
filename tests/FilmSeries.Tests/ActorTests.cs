@@ -16,7 +16,7 @@ public class ActorTests(ApiFactory factory)
         var name = $"Şener Şen {TestData.Unique()}";
         const string biography = "Çığ, öğüt, İstanbul, ışık";
 
-        var response = await _client.PostAsJsonAsync("/api/actors", new { name, biography }, _ct);
+        var response = await _client.PostOnceAsync("/api/actors", new { name, biography });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.NotNull(response.Headers.Location);
@@ -33,8 +33,8 @@ public class ActorTests(ApiFactory factory)
     [InlineData("1941-12-26T00:00:00Z")]
     public async Task Dogum_tarihi_her_bicimde_ayni_gun_olarak_doner(string birthDate)
     {
-        var response = await _client.PostAsJsonAsync("/api/actors",
-            new { name = $"Oyuncu {TestData.Unique()}", biography = "Test biyografisi", birthDate }, _ct);
+        var response = await _client.PostOnceAsync("/api/actors",
+            new { name = $"Oyuncu {TestData.Unique()}", biography = "Test biyografisi", birthDate });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var created = await response.JsonAsync();
@@ -49,8 +49,8 @@ public class ActorTests(ApiFactory factory)
         var id = await _client.CreateActorAsync();
         var name = $"Yeni ad {TestData.Unique()}";
 
-        var response = await _client.PutAsJsonAsync($"/api/actors/{id}",
-            new { name, biography = "Yeni biyografi", birthDate = "1950-01-02" }, _ct);
+        var response = await _client.SendMatchingAsync(HttpMethod.Put, $"/api/actors/{id}",
+            new { name, biography = "Yeni biyografi", birthDate = "1950-01-02" });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var actor = await (await _client.GetAsync($"/api/actors/{id}", _ct)).JsonAsync();
@@ -65,8 +65,8 @@ public class ActorTests(ApiFactory factory)
         var url = $"/api/actors/{int.MaxValue}";
 
         var get = await _client.GetAsync(url, _ct);
-        var put = await _client.PutAsJsonAsync(url, new { name = "Ad", biography = "Biyografi" }, _ct);
-        var delete = await _client.DeleteAsync(url, _ct);
+        var put = await _client.SendMatchingAsync(HttpMethod.Put, url, new { name = "Ad", biography = "Biyografi" }, "\"1\"");
+        var delete = await _client.SendMatchingAsync(HttpMethod.Delete, url, etag: "\"1\"");
 
         Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, put.StatusCode);
@@ -76,7 +76,7 @@ public class ActorTests(ApiFactory factory)
     [Fact]
     public async Task Adsiz_oyuncu_400_doner()
     {
-        var response = await _client.PostAsJsonAsync("/api/actors", new { biography = "Test biyografisi" }, _ct);
+        var response = await _client.PostOnceAsync("/api/actors", new { biography = "Test biyografisi" });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -89,7 +89,7 @@ public class ActorTests(ApiFactory factory)
             new { title = "Harika oyuncu", content = "Her rolü iyi" }, _ct);
         Assert.Equal(HttpStatusCode.Created, comment.StatusCode);
 
-        var response = await _client.DeleteAsync($"/api/actors/{id}", _ct);
+        var response = await _client.SendMatchingAsync(HttpMethod.Delete, $"/api/actors/{id}");
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync(comment.Headers.Location, _ct)).StatusCode);
