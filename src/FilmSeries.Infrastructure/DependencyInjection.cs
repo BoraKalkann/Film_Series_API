@@ -17,6 +17,7 @@ public static class DependencyInjection
         var connectionString = JwtOptions.Required(configuration, "ConnectionStrings:Database");
         services.AddDbContext<ApplicationDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<ApplicationDbContext>());
+        services.AddScoped<IIdempotencyStore, IdempotencyStore>();
         services.AddScoped<IActorRepository, ActorRepository>();
         services.AddScoped<ICommentRepository, CommentRepository>();
 

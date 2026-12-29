@@ -1,4 +1,3 @@
-using FilmSeries.Application.Comments;
 using FilmSeries.Domain;
 
 namespace FilmSeries.Application.Actors;
@@ -11,7 +10,7 @@ public static class ActorMappers
         Name = actor.Name,
         Biography = actor.Biography,
         BirthDate = actor.BirthDate,
-        Comments = actor.Comments.Select(c => c.ToDto()).ToList()
+        Version = actor.Version
     };
 
     public static Actor ToEntity(this CreateActorDto dto) => new()

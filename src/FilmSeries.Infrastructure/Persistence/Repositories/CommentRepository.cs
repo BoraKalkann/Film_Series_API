@@ -6,8 +6,8 @@ namespace FilmSeries.Infrastructure.Persistence.Repositories;
 
 public class CommentRepository(ApplicationDbContext context) : ICommentRepository
 {
-    public Task<List<Comment>> ListAsync(CancellationToken cancellationToken) =>
-        context.Comments.AsNoTracking().OrderBy(c => c.Id).ToListAsync(cancellationToken);
+    public Task<List<Comment>> ListAsync(int? actorId, CancellationToken cancellationToken) =>
+        context.Comments.AsNoTracking().Where(c => actorId == null || c.ActorId == actorId).OrderBy(c => c.Id).ToListAsync(cancellationToken);
 
     public Task<Comment?> FindAsync(int id, CancellationToken cancellationToken) =>
         context.Comments.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);

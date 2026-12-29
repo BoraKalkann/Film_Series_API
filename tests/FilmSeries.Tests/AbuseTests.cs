@@ -94,6 +94,19 @@ public class AbuseTests(ApiFactory factory)
         Assert.Empty(await scope.ServiceProvider.GetRequiredService<UserManager<User>>().GetUsersInRoleAsync(Roles.Admin));
     }
 
+    [Fact]
+    public async Task Cok_buyuk_istek_413_doner()
+    {
+        // Gövde sınırını gerçek sunucu uygular, bellekteki test sunucusu uygulamaz
+        await using var real = new ApiFactory(("Admin:UserName", ""));
+        real.UseKestrel(0);
+        await real.InitializeAsync();
+
+        var response = await LoginAsync(real.CreateClient(), "ad", new string('x', 70_000));
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+    }
+
     [Theory]
     [InlineData("/api/actors")]
     [InlineData("/api/actors/2147483647")]

@@ -4,9 +4,9 @@ namespace FilmSeries.Application.Comments;
 
 public class CommentService(ICommentRepository comments, IActorRepository actors, IUnitOfWork unitOfWork)
 {
-    public async Task<List<CommentDto>> ListAsync(CancellationToken cancellationToken)
+    public async Task<List<CommentDto>> ListAsync(int? actorId, CancellationToken cancellationToken)
     {
-        var list = await comments.ListAsync(cancellationToken);
+        var list = await comments.ListAsync(actorId, cancellationToken);
         return list.Select(c => c.ToDto()).ToList();
     }
 

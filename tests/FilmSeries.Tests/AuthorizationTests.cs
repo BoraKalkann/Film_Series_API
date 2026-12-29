@@ -27,6 +27,7 @@ public class AuthorizationTests(ApiFactory factory)
         Assert.Equal(
         [
             "* /health",
+            "GET /api",
             "GET /api/actors",
             "GET /api/actors/{id:int}",
             "GET /api/comments",
