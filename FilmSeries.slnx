@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FilmSeries.Api/FilmSeries.Api.csproj" />
+    <Project Path="src/FilmSeries.Application/FilmSeries.Application.csproj" />
+    <Project Path="src/FilmSeries.Domain/FilmSeries.Domain.csproj" />
+    <Project Path="src/FilmSeries.Infrastructure/FilmSeries.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FilmSeries.Tests/FilmSeries.Tests.csproj" />
+  </Folder>
+</Solution>

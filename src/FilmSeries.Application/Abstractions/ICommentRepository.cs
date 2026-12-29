@@ -1,13 +1,11 @@
-﻿using Film_Dizi_API.Models;
+using FilmSeries.Domain;
 
-namespace Film_Dizi_API.Repositories.Contracts
+namespace FilmSeries.Application.Abstractions;
+
+public interface ICommentRepository
 {
-    public interface ICommentRepository
-    {
-        Task<List<Comment>> GetAllCommentsAsync();
-        Task<Comment?> GetCommentByIdAsync(int id);
-        Task<Comment> CreateCommentAsync(Comment comment);
-        Task<Comment?> UpdateCommentAsync(int id, Comment comment);
-        Task<Comment?> DeleteCommentAsync(int id);
-    }
+    Task<List<Comment>> ListAsync(CancellationToken cancellationToken);
+    Task<Comment?> FindAsync(int id, CancellationToken cancellationToken);
+    void Add(Comment comment);
+    void Remove(Comment comment);
 }

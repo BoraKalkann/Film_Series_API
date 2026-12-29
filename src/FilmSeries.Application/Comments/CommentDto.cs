@@ -1,15 +1,11 @@
-﻿using Film_Dizi_API.Models;
+namespace FilmSeries.Application.Comments;
 
-
-namespace Film_Dizi_API.DTOs.Comment
+public class CommentDto
 {
-    public class CommentDto
-    {
-        public int Id { get; set; }
-        public string Title { get; set; } = string.Empty;
-        public string Content { get; set; } = string.Empty;
-        public DateTime CreatedOn { get; set; } = DateTime.Now;
-        public int? ActorId { get; set; }
-        public int? SeriesId { get; set; }
-    }
+    public int Id { get; set; }
+    public required string Title { get; set; }
+    public required string Content { get; set; }
+    public DateTime CreatedOn { get; set; }
+    public int? ActorId { get; set; }
+    public int? CatalogItemId { get; set; }
 }

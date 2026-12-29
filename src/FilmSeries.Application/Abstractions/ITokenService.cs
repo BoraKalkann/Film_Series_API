@@ -1,8 +1,6 @@
-﻿using Film_Dizi_API.Models;
-namespace Film_Dizi_API.Interfaces
+namespace FilmSeries.Application.Abstractions;
+
+public interface ITokenService
 {
-    public interface ITokenService
-    {
-        string CreateToken(User user);
-    }
+    string CreateToken(string userName, string email);
 }

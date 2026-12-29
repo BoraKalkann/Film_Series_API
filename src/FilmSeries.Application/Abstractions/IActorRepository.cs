@@ -1,15 +1,12 @@
-﻿using Film_Dizi_API.DTOs.Actor;
-using Film_Dizi_API.Models;
+using FilmSeries.Domain;
 
-namespace Film_Dizi_API.Repositories.Contracts
+namespace FilmSeries.Application.Abstractions;
+
+public interface IActorRepository
 {
-    public interface IActorRepository
-    {
-        Task<List<Actor>> GetAllActorsAsync();
-        Task<Actor?> GetActorByIdAsync(int id);
-        Task<Actor> CreateActorAysnc(Actor actor);
-        Task<Actor> UpdateActorAysnc(int id, UpdateActorDto actorDto);
-        Task<Actor?> DeleteActorAsync(int id);
-        Task<bool> ActorExists(int id);
-    }
+    Task<List<Actor>> ListAsync(CancellationToken cancellationToken);
+    Task<Actor?> FindAsync(int id, CancellationToken cancellationToken);
+    Task<bool> ExistsAsync(int id, CancellationToken cancellationToken);
+    void Add(Actor actor);
+    void Remove(Actor actor);
 }

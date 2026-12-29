@@ -1,74 +1,21 @@
-﻿using Film_Dizi_API.Data;
-using Film_Dizi_API.DTOs.Actor;
-using Film_Dizi_API.Models;
-using Film_Dizi_API.Repositories.Contracts;
-using Microsoft.AspNetCore.Mvc.ApplicationModels;
+using FilmSeries.Application.Abstractions;
+using FilmSeries.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace Film_Dizi_API.Repositories.Repository
+namespace FilmSeries.Infrastructure.Persistence.Repositories;
+
+public class ActorRepository(ApplicationDbContext context) : IActorRepository
 {
-    public class ActorRepository : IActorRepository
-    {
-        private readonly ApplicationDbContext _context;
-        public ActorRepository(ApplicationDbContext context)
-        {
-            _context = context;
-        }
+    public Task<List<Actor>> ListAsync(CancellationToken cancellationToken) =>
+        context.Actors.AsNoTracking().Include(a => a.Comments).OrderBy(a => a.Id).ToListAsync(cancellationToken);
 
-        public async Task<bool> ActorExists(int id)
-        {
-            return await _context.Actors.AnyAsync(a => a.Id == id);
-        }
+    public Task<Actor?> FindAsync(int id, CancellationToken cancellationToken) =>
+        context.Actors.Include(a => a.Comments).FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
 
-        public async Task<Actor> CreateActorAysnc(Actor actor)
-        {
-            await _context.Actors.AddAsync(actor);
-            await _context.SaveChangesAsync();
-            return actor;
-        }
+    public Task<bool> ExistsAsync(int id, CancellationToken cancellationToken) =>
+        context.Actors.AnyAsync(a => a.Id == id, cancellationToken);
 
-        public async Task<Actor?> DeleteActorAsync(int id)
-        {
-            var actorModel = await _context.Actors.FirstOrDefaultAsync(a => a.Id.Equals(id));
+    public void Add(Actor actor) => context.Actors.Add(actor);
 
-            if (actorModel is null)
-            {
-                return null;
-            }
-
-            _context.Actors.Remove(actorModel);
-            await _context.SaveChangesAsync();
-
-            return actorModel;
-        }
-
-        public async Task<Actor?> GetActorByIdAsync(int id)
-        {
-            return await _context.Actors.Include(c => c.Comments).FirstOrDefaultAsync(i => i.Id.Equals(id));
-        }
-
-        public async Task<List<Actor>> GetAllActorsAsync()
-        {
-            return await _context.Actors.Include(c => c.Comments).ToListAsync();
-        }
-
-        public async Task<Actor> UpdateActorAysnc(int id, UpdateActorDto actorDto)
-        {
-            var existingActor = await _context.Actors.FirstOrDefaultAsync(a => a.Id.Equals(id));
-
-            if (existingActor is null)
-            {
-                return null;
-            }
-
-            existingActor.Name = actorDto.Name;
-            existingActor.BirthDate = actorDto.BirthDate;
-            existingActor.Biography = actorDto.Biography;
-
-            await _context.SaveChangesAsync();
-
-            return existingActor;
-
-        }
-    }
+    public void Remove(Actor actor) => context.Actors.Remove(actor);
 }

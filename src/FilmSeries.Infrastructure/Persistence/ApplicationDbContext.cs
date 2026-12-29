@@ -1,43 +1,51 @@
-﻿using Film_Dizi_API.Models;
+using FilmSeries.Application.Abstractions;
+using FilmSeries.Domain;
+using FilmSeries.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using System;
 
-namespace Film_Dizi_API.Data
+namespace FilmSeries.Infrastructure.Persistence;
+
+public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : IdentityDbContext<User>(options), IUnitOfWork
 {
-    public class ApplicationDbContext : IdentityDbContext<User> 
+    public DbSet<CatalogItem> CatalogItems => Set<CatalogItem>();
+    public DbSet<Film> Films => Set<Film>();
+    public DbSet<Series> Series => Set<Series>();
+    public DbSet<Actor> Actors => Set<Actor>();
+    public DbSet<Comment> Comments => Set<Comment>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
     {
-        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
-    : base(options)
+        base.OnModelCreating(builder);
+
+        builder.Entity<CatalogItem>(e =>
         {
-        }
+            e.HasDiscriminator<string>("Kind").HasValue<Film>("film").HasValue<Series>("series");
+            e.Property<string>("Kind").HasMaxLength(10);
+            e.Property(c => c.Rating).HasPrecision(3, 1);
+            e.HasMany(c => c.Comments).WithOne(c => c.CatalogItem).HasForeignKey(c => c.CatalogItemId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<Film>().Property(f => f.ReleaseDate).HasColumnType("date");
 
-        public DbSet<Film> Films { get; set; }
-        public DbSet<Actor> Actors { get; set; }
-        public DbSet<Comment> Comments { get; set; }
-        protected override void OnModelCreating(ModelBuilder builder)
+        builder.Entity<Actor>(e =>
         {
-            base.OnModelCreating(builder);
-            List<IdentityRole> roles = new List<IdentityRole>
-            {
-                new IdentityRole
-                {
-                    Id = "1",
-                    Name = "Admin",
-                    NormalizedName = "ADMIN"
-                },
-                 new IdentityRole
-                {
-                     Id = "2",
-                    Name = "User",
-                    NormalizedName = "USER"
-                }
-            };
-            builder.Entity<IdentityRole>().HasData(roles);
-        }
+            e.Property(a => a.Name).HasMaxLength(150);
+            e.Property(a => a.Biography).HasMaxLength(500);
+            e.Property(a => a.BirthDate).HasColumnType("date");
+            e.HasMany(a => a.Comments).WithOne(c => c.Actor).HasForeignKey(c => c.ActorId).OnDelete(DeleteBehavior.Cascade);
+        });
 
+        builder.Entity<Comment>(e =>
+        {
+            e.Property(c => c.Title).HasMaxLength(280);
+            e.Property(c => c.Content).HasMaxLength(280);
+            e.ToTable(t => t.HasCheckConstraint("CK_Comments_TekHedef", "num_nonnulls(\"ActorId\", \"CatalogItemId\") = 1"));
+        });
 
-
+        // ConcurrencyStamp sabit: verilmezse her model kuruluşunda değişir, EF durmadan yeni migration ister
+        builder.Entity<IdentityRole>().HasData(
+            new IdentityRole { Id = "1", Name = "Admin", NormalizedName = "ADMIN", ConcurrencyStamp = "1" },
+            new IdentityRole { Id = "2", Name = "User", NormalizedName = "USER", ConcurrencyStamp = "2" });
     }
 }

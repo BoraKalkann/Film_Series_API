@@ -1,9 +1,7 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 
-namespace Film_Dizi_API.Models
+namespace FilmSeries.Infrastructure.Identity;
+
+public class User : IdentityUser
 {
-    public class User : IdentityUser
-    {
-
-    }
 }

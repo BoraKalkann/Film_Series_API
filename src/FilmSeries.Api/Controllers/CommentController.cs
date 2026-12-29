@@ -1,92 +1,34 @@
-﻿using Film_Dizi_API.DTOs.Comment;
-using Film_Dizi_API.Mappers;
-using Film_Dizi_API.Repositories.Contracts;
+using FilmSeries.Application.Comments;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Film_Dizi_API.Controllers
+namespace FilmSeries.Api.Controllers;
+
+[Route("api/comments")]
+[ApiController]
+public class CommentController(CommentService comments) : ControllerBase
 {
-    [Route("api/[controller]s")]
-    [ApiController]
-    public class CommentController : ControllerBase
+    [HttpGet]
+    public async Task<ActionResult<List<CommentDto>>> GetAll(CancellationToken cancellationToken) =>
+        await comments.ListAsync(cancellationToken);
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<CommentDto>> GetById(int id, CancellationToken cancellationToken) =>
+        await comments.GetAsync(id, cancellationToken) is { } comment ? comment : NotFound();
+
+    [HttpPost("{actorId:int}")]
+    public async Task<ActionResult<CommentDto>> Create(int actorId, CreateCommentDto dto, CancellationToken cancellationToken)
     {
-        private readonly ICommentRepository _commentRepo;
-        private readonly IActorRepository _actorRepo;
-        public CommentController(ICommentRepository commentRepo, IActorRepository actorRepo)
-        {
-            _commentRepo = commentRepo;
-            _actorRepo = actorRepo;
-        }
-
-        [HttpGet]
-        public async Task<IActionResult> GetAllComments()
-        {
-            if(!ModelState.IsValid) 
-                return BadRequest(ModelState);
-            var comments = await _commentRepo.GetAllCommentsAsync();
-
-            var commentDto = comments.Select(s => s.ToCommentDto()).ToList();
-
-            return Ok(commentDto);
-
-        }
-
-        [HttpGet("{id:int}")]
-        public async Task<IActionResult> GetCommentById([FromRoute] int id)
-        {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-            var comment = await _commentRepo.GetCommentByIdAsync(id);
-
-            if (comment is null)
-                return NotFound();
-
-            return Ok(comment.ToCommentDto());
-
-        }
-
-        [HttpPut]
-        [Route("{id:int}")]
-        public async Task<IActionResult> UpdateComment([FromRoute] int id, [FromBody] UpdateCommentDto updateDto)
-        {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-            var comment = await _commentRepo.UpdateCommentAsync(id, updateDto.ToCommentUpdateFromDto());
-
-            if (comment is null)
-                return NotFound("Comment not found");
-
-            return Ok(comment.ToCommentDto());
-
-        }
-
-
-        [HttpPost("{actorId:int}")]
-        public async Task<IActionResult> CreateComment([FromRoute] int actorId, CreateCommentDto commentDto)
-        {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-            if (!await _actorRepo.ActorExists(actorId))
-            {
-                return BadRequest("Actor does not exist");
-            }
-
-            var commentModel = commentDto.ToCommentCreateFromDto(actorId);
-            await _commentRepo.CreateCommentAsync(commentModel);
-
-            return CreatedAtAction(nameof(GetCommentById), new { id = commentModel.Id }, commentModel.ToCommentDto());
-        }
-
-        [HttpDelete]
-        [Route("{id:int}")]
-        public async Task<IActionResult> DeleteComment([FromRoute] int id)
-        {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-            var commentModel = await _commentRepo.DeleteCommentAsync(id);
-
-            if (commentModel is null) return NotFound("Comment not found");
-
-            return Ok(commentModel.ToCommentDto());
-        }
+        var comment = await comments.CreateForActorAsync(actorId, dto, cancellationToken);
+        return comment is null
+            ? Problem(statusCode: StatusCodes.Status400BadRequest, title: "Actor does not exist")
+            : CreatedAtAction(nameof(GetById), new { id = comment.Id }, comment);
     }
+
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<CommentDto>> Update(int id, UpdateCommentDto dto, CancellationToken cancellationToken) =>
+        await comments.UpdateAsync(id, dto, cancellationToken) is { } comment ? comment : NotFound();
+
+    [HttpDelete("{id:int}")]
+    public async Task<ActionResult<CommentDto>> Delete(int id, CancellationToken cancellationToken) =>
+        await comments.DeleteAsync(id, cancellationToken) is { } comment ? comment : NotFound();
 }

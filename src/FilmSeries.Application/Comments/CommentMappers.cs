@@ -1,40 +1,23 @@
-﻿using Film_Dizi_API.DTOs.Comment;
-using Film_Dizi_API.Models;
-using System.Runtime.CompilerServices;
+using FilmSeries.Domain;
 
-namespace Film_Dizi_API.Mappers
+namespace FilmSeries.Application.Comments;
+
+public static class CommentMappers
 {
-    public static class CommentMapper
+    public static CommentDto ToDto(this Comment comment) => new()
     {
-        public static CommentDto ToCommentDto(this Comment commentModel)
-        {
-            return new CommentDto
-            {
-                Id = commentModel.Id,
-                Title = commentModel.Title,
-                Content = commentModel.Content,
-                CreatedOn = commentModel.CreatedOn,
-                ActorId = commentModel.ActorId,
-                SeriesId = commentModel.SeriesId,
-            };
-        }
+        Id = comment.Id,
+        Title = comment.Title,
+        Content = comment.Content,
+        CreatedOn = comment.CreatedOn,
+        ActorId = comment.ActorId,
+        CatalogItemId = comment.CatalogItemId
+    };
 
-        public static Comment ToCommentCreateFromDto(this CreateCommentDto commentDto, int actorId)
-        {
-            return new Comment
-            {
-                Title = commentDto.Title,
-                Content = commentDto.Content,
-                ActorId = actorId
-            };
-        }
-        public static Comment ToCommentUpdateFromDto(this UpdateCommentDto commentDto)
-        {
-            return new Comment
-            {
-                Title = commentDto.Title,
-                Content = commentDto.Content
-            };
-        }
-    }
+    public static Comment ToEntity(this CreateCommentDto dto, int actorId) => new()
+    {
+        Title = dto.Title,
+        Content = dto.Content,
+        ActorId = actorId
+    };
 }

@@ -1,16 +1,12 @@
-﻿using Film_Dizi_API.DTOs.Comment;
-using System.ComponentModel.DataAnnotations;
+using FilmSeries.Application.Comments;
 
-namespace Film_Dizi_API.DTOs.Actor
+namespace FilmSeries.Application.Actors;
+
+public class ActorDto
 {
-    public class ActorDto
-    {
-
-        public int Id { get; set; }
-        [Required]
-        public string Name { get; set; }
-        public string Biography { get; set; }
-        public DateTime? BirthDate { get; set; }
-        public List<CommentDto> Comments { get; set; }
-    }
+    public int Id { get; set; }
+    public required string Name { get; set; }
+    public required string Biography { get; set; }
+    public DateTime? BirthDate { get; set; }
+    public required List<CommentDto> Comments { get; set; }
 }

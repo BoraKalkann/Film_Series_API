@@ -1,102 +1,32 @@
-﻿using Azure.Core;
-using Film_Dizi_API.Data;
-using Film_Dizi_API.DTOs.Actor;
-using Film_Dizi_API.Mappers;
-using Film_Dizi_API.Repositories.Contracts;
+using FilmSeries.Application.Actors;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
-namespace Film_Dizi_API.Controllers
+namespace FilmSeries.Api.Controllers;
+
+[Route("api/actors")]
+[ApiController]
+public class ActorController(ActorService actors) : ControllerBase
 {
-    [Route("api/[controller]s")]
-    [ApiController]
-    public class ActorController : ControllerBase
+    [HttpGet]
+    public async Task<ActionResult<List<ActorDto>>> GetAll(CancellationToken cancellationToken) =>
+        await actors.ListAsync(cancellationToken);
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<ActorDto>> GetById(int id, CancellationToken cancellationToken) =>
+        await actors.GetAsync(id, cancellationToken) is { } actor ? actor : NotFound();
+
+    [HttpPost]
+    public async Task<ActionResult<ActorDto>> Create(CreateActorDto dto, CancellationToken cancellationToken)
     {
-        private readonly ApplicationDbContext _context;
-        private readonly IActorRepository _actorRepo;
-        public ActorController(ApplicationDbContext context, IActorRepository actorRepo)
-        {
-            _actorRepo = actorRepo;
-            _context = context;
-        }
-
-        [HttpGet]
-        public async Task<IActionResult> GetAllActors()
-        {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-            var actors = await _actorRepo.GetAllActorsAsync();
-
-            var actorsDto = actors.Select(a => a.ToActorDto());
-
-
-            return Ok(actorsDto);
-        }
-
-        [HttpGet("{id:int}")]
-        public async Task<IActionResult> GetActorById(int id)
-        {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-            var actor = await _actorRepo.GetActorByIdAsync(id);
-
-            if (actor == null)
-            {
-                return NotFound();
-            }
-
-            var actorDto = actor.ToActorDto();
-
-            return Ok(actorDto);
-
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> CreateOneActor([FromBody] CreateActorDto actorDto)
-        {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-            var actorModel = actorDto.ToActorCreateFromDto();
-
-            await _actorRepo.CreateActorAysnc(actorModel);
-
-            return CreatedAtAction(nameof(GetActorById), new { id = actorModel.Id }, actorModel.ToActorDto());
-        }
-
-        [HttpPut]
-        [Route("{id:int}")]
-        public async Task<IActionResult> UpdateActor([FromRoute] int id, [FromBody] UpdateActorDto updateDto)
-        {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-            var actorModel = await _actorRepo.UpdateActorAysnc(id, updateDto);
-
-            if (actorModel == null)
-            {
-                return NotFound();
-            }
-
-            return Ok(actorModel.ToActorDto());
-
-
-        }
-
-        [HttpDelete]
-        [Route("{id:int}")]
-        public async Task<IActionResult> DeleteActor([FromRoute] int id)
-        {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-            var actorModel = await _actorRepo.DeleteActorAsync(id);
-
-            if (actorModel is null)
-            {
-                return NotFound(id);
-            }
-
-
-            return NoContent();
-
-        }
+        var actor = await actors.CreateAsync(dto, cancellationToken);
+        return CreatedAtAction(nameof(GetById), new { id = actor.Id }, actor);
     }
+
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<ActorDto>> Update(int id, UpdateActorDto dto, CancellationToken cancellationToken) =>
+        await actors.UpdateAsync(id, dto, cancellationToken) is { } actor ? actor : NotFound();
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken) =>
+        await actors.DeleteAsync(id, cancellationToken) ? NoContent() : NotFound();
 }
