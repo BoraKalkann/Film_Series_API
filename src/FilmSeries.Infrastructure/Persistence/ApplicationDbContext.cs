@@ -39,6 +39,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.HasDiscriminator<string>("Kind").HasValue<Film>("film").HasValue<Series>("series");
             e.Property<string>("Kind").HasMaxLength(10);
             e.Property(c => c.Rating).HasPrecision(3, 1);
+            e.Property(c => c.Version).IsRowVersion();
             e.HasMany(c => c.Comments).WithOne(c => c.CatalogItem).HasForeignKey(c => c.CatalogItemId).OnDelete(DeleteBehavior.Cascade);
         });
         builder.Entity<Film>().Property(f => f.ReleaseDate).HasColumnType("date");

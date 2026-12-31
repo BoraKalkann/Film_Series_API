@@ -10,5 +10,7 @@ public abstract class CatalogItem
     public string Genre { get; set; } = string.Empty;
     public decimal Rating { get; set; }
 
+    public uint Version { get; set; }
+
     public List<Comment> Comments { get; set; } = [];
 }

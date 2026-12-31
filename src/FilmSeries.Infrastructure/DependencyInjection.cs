@@ -20,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped<IIdempotencyStore, IdempotencyStore>();
         services.AddScoped<IActorRepository, ActorRepository>();
         services.AddScoped<ICommentRepository, CommentRepository>();
+        services.AddScoped<IFilmRepository, FilmRepository>();
 
         services.AddIdentityCore<User>(options =>
             {
