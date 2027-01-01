@@ -11,6 +11,7 @@ namespace FilmSeries.Tests;
 public class AuthorizationTests(ApiFactory factory)
 {
     private static readonly object Actor = new { name = "Oyuncu", biography = "Biyografi" };
+    private static readonly object Film = new { title = "Film", description = "Açıklama", genre = "Dram", rating = 8.5, duration = 120, director = "Yönetmen" };
     private static readonly object Comment = new { title = "Yeni başlık", content = "Yeni içerik" };
 
     private readonly CancellationToken _ct = TestContext.Current.CancellationToken;
@@ -32,6 +33,8 @@ public class AuthorizationTests(ApiFactory factory)
             "GET /api/actors/{id:int}",
             "GET /api/comments",
             "GET /api/comments/{id:int}",
+            "GET /api/films",
+            "GET /api/films/{id:int}",
             "POST /api/account/login",
             "POST /api/account/logout",
             "POST /api/account/refresh",
@@ -54,6 +57,24 @@ public class AuthorizationTests(ApiFactory factory)
             Assert.Equal(expected, (await client.PutAsJsonAsync($"/api/actors/{id}", Actor, _ct)).StatusCode);
             Assert.Equal(expected, (await client.DeleteAsync($"/api/actors/{id}", _ct)).StatusCode);
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/actors/{id}", _ct)).StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Filmi_yalniz_admin_degistirir()
+    {
+        var id = await factory.AdminClient.CreateFilmAsync();
+
+        foreach (var (client, expected) in new[]
+        {
+            (factory.CreateClient(), HttpStatusCode.Unauthorized),
+            (await factory.CreateUserClientAsync(), HttpStatusCode.Forbidden)
+        })
+        {
+            Assert.Equal(expected, (await client.PostAsJsonAsync("/api/films", Film, _ct)).StatusCode);
+            Assert.Equal(expected, (await client.PutAsJsonAsync($"/api/films/{id}", Film, _ct)).StatusCode);
+            Assert.Equal(expected, (await client.DeleteAsync($"/api/films/{id}", _ct)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/films/{id}", _ct)).StatusCode);
         }
     }
 

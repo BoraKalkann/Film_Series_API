@@ -19,6 +19,7 @@ public class RootController : ControllerBase
         var root = new RootDto();
         root.Links["self"] = Url.LinkTo(nameof(Get));
         root.Links["actors"] = Url.LinkTo(nameof(ActorController.GetAll), controller: "Actor");
+        root.Links["films"] = Url.LinkTo(nameof(FilmController.GetAll), controller: "Film");
         root.Links["comments"] = Url.LinkTo(nameof(CommentController.GetAll), controller: "Comment");
         if (User.Identity?.IsAuthenticated == true)
         {

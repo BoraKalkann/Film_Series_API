@@ -44,8 +44,8 @@ public class LinkTests(ApiFactory factory)
         var client = factory.CreateClient();
 
         var root = await GetAsync(client, "/api");
-        Assert.Equal(["actors", "comments", "login", "refresh", "register", "self"], Rels(root));
-        Assert.Equal(["actors", "comments", "logout", "self"], Rels(await GetAsync(factory.AdminClient, "/api")));
+        Assert.Equal(["actors", "comments", "films", "login", "refresh", "register", "self"], Rels(root));
+        Assert.Equal(["actors", "comments", "films", "logout", "self"], Rels(await GetAsync(factory.AdminClient, "/api")));
         var list = await GetAsync(client, Href(root, "actors"));
         Assert.DoesNotContain("create", Rels(list));
         Assert.Contains("create", Rels(await GetAsync(factory.AdminClient, "/api/actors")));

@@ -124,6 +124,13 @@ public static class TestData
         return (await response.JsonAsync()).GetProperty("id").GetInt32();
     }
 
+    public static async Task<int> CreateFilmAsync(this HttpClient client)
+    {
+        var response = await client.PostOnceAsync("/api/films", new { title = $"Film {Unique()}", description = "Ow ye", genre = "Korku", rating = 4.5, releaseDate = "1972-12-10T00:00:00", director = "Merhaba", duration = 162 });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await response.JsonAsync()).GetProperty("id").GetInt32();
+    }
+
     /// <summary>Idempotency-Key ile gönderir; anahtar verilmezse yenisini üretir.</summary>
     public static Task<HttpResponseMessage> PostOnceAsync(this HttpClient client, string url, object body, string? key = null) =>
         client.SendAsync(HttpMethod.Post, url, body, "Idempotency-Key", key ?? Guid.NewGuid().ToString());
