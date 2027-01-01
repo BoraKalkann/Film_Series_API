@@ -48,4 +48,35 @@ public class FilmTests(ApiFactory factory)
         Assert.Equal(rating, film.GetProperty("rating").GetDouble());
 
     }
+
+    [Fact]
+    public async Task Guncelleme_kalici_olur()
+    {
+        var id = await _client.CreateFilmAsync();
+        var title = $"Yeni film {TestData.Unique()}";
+
+        var response = await _client.SendMatchingAsync(HttpMethod.Put, $"/api/films/{id}",
+            new { title, description = "Yeni açıklama", genre = "Dram", rating = 9.1, releaseDate = "1994-10-14", duration = 142, director = "Yeni yönetmen" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var film = await (await _client.GetAsync($"/api/films/{id}", _ct)).JsonAsync();
+        Assert.Equal(title, film.GetProperty("title").GetString());
+        Assert.Equal("Yeni açıklama", film.GetProperty("description").GetString());
+        Assert.Equal("Dram", film.GetProperty("genre").GetString());
+        Assert.Equal(9.1, film.GetProperty("rating").GetDouble());
+        Assert.StartsWith("1994-10-14", film.GetProperty("releaseDate").GetString());
+        Assert.Equal(142, film.GetProperty("duration").GetInt32());
+        Assert.Equal("Yeni yönetmen", film.GetProperty("director").GetString());
+    }
+
+    [Fact]
+    public async Task Silinen_film_bir_daha_okunamaz()
+    {
+        var id = await _client.CreateFilmAsync();
+
+        var response = await _client.SendMatchingAsync(HttpMethod.Delete, $"/api/films/{id}");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/films/{id}", _ct)).StatusCode);
+    }
 }

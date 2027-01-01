@@ -127,6 +127,8 @@ Sürüm ve tekrar gönderme şimdilik yalnız oyuncu uçlarında var.
 | POST | `/api/account/logout` | Herkes | Oturumu kapatır |
 | GET | `/api/actors`, `/api/actors/{id}` | Herkes | Oyuncular |
 | POST, PUT, DELETE | `/api/actors`, `/api/actors/{id}` | Admin | Oyuncu ekler, günceller, siler |
+| GET | `/api/films`, `/api/films/{id}` | Herkes | Filmler |
+| POST, PUT, DELETE | `/api/films`, `/api/films/{id}` | Admin | Film ekler, günceller, siler |
 | GET | `/api/comments`, `/api/comments/{id}` | Herkes | Yorumlar; `?actorId=` ile tek oyuncunun yorumları |
 | POST | `/api/comments/{actorId}` | Giriş yapan | Oyuncuya yorum ekler |
 | PUT | `/api/comments/{id}` | Yazarı | Yorumu günceller |

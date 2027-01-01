@@ -27,7 +27,8 @@ public class FilmController(FilmService films) : ControllerBase
 
     [AllowAnonymous]
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<FilmDto>> GetById(int id, CancellationToken cancellationToken) => await films.GetAsync(id, cancellationToken) is { } film ? AddLinks(film) : NotFound();
+    public async Task<ActionResult<FilmDto>> GetById(int id, CancellationToken cancellationToken) =>
+        await films.GetAsync(id, cancellationToken) is { } film ? AddLinks(film) : NotFound();
 
     [Authorize(Roles = Roles.Admin)]
     [Idempotent]
