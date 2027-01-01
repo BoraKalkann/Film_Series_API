@@ -32,6 +32,8 @@ public class AuthorizationTests(ApiFactory factory)
             "GET /api/actors/{id:int}",
             "GET /api/comments",
             "GET /api/comments/{id:int}",
+            "GET /api/films",
+            "GET /api/films/{id:int}",
             "POST /api/account/login",
             "POST /api/account/logout",
             "POST /api/account/refresh",
